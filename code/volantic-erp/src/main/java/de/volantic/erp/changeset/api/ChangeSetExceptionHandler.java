@@ -4,6 +4,7 @@ import de.volantic.erp.changeset.application.ChangeSetExceptions.ChangeSetAccess
 import de.volantic.erp.changeset.application.ChangeSetExceptions.ChangeSetNotFoundException;
 import de.volantic.erp.changeset.application.ChangeSetExceptions.FieldNotEditableException;
 import de.volantic.erp.changeset.application.ChangeSetExceptions.FieldNotFilterableException;
+import de.volantic.erp.changeset.application.ChangeSetExceptions.SerializationException;
 import de.volantic.erp.changeset.application.ChangeSetExceptions.UnknownResourceTypeException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -44,5 +45,10 @@ class ChangeSetExceptionHandler {
     @ExceptionHandler(IllegalArgumentException.class)
     ProblemDetail handleBadRequest(IllegalArgumentException exception) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, exception.getMessage());
+    }
+
+    @ExceptionHandler(SerializationException.class)
+    ProblemDetail handleSerializationFailure(SerializationException exception) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.INTERNAL_SERVER_ERROR, exception.getMessage());
     }
 }
