@@ -4,6 +4,7 @@ import de.volantic.erp.changeset.application.BulkChange;
 import de.volantic.erp.changeset.application.BulkPreview;
 import de.volantic.erp.changeset.application.ChangeSetExceptions.ChangeSetAccessDeniedException;
 import de.volantic.erp.changeset.application.ChangeSetExceptions.ChangeSetNotFoundException;
+import de.volantic.erp.changeset.application.ChangeSetExceptions.SerializationException;
 import de.volantic.erp.changeset.application.ChangeSetExceptions.FieldNotEditableException;
 import de.volantic.erp.changeset.application.ChangeSetExceptions.FieldNotFilterableException;
 import de.volantic.erp.changeset.application.ChangeSetExceptions.UnknownResourceTypeException;
@@ -22,6 +23,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.http.MediaType;
 
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -37,6 +39,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.http.MediaType.APPLICATION_JSON;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -330,5 +333,18 @@ class ChangeSetControllerContractTest {
                         {"resourceType":"crm.customer","ids":["%s"],"fieldChanges":{"number":"X"}}"""
                         .formatted(UUID.randomUUID())))
                 .andExpect(status().isUnprocessableEntity());
+    }
+
+    @Test
+    void serializationFailureReturns500ProblemDetail() throws Exception {
+        when(changeSets.preview(any())).thenThrow(
+                new SerializationException("could not serialize field changes", new RuntimeException("boom")));
+
+        mvc.perform(post("/v1/changeset/preview").contentType(APPLICATION_JSON).content("""
+                        {"resourceType":"crm.customer","ids":[],"fieldChanges":{}}"""))
+                .andExpect(status().isInternalServerError())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(500))
+                .andExpect(jsonPath("$.detail").value("could not serialize field changes"));
     }
 }
